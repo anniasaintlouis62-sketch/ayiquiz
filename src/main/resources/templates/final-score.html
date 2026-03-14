@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AyiQuiz — Score Final</title>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        :root{--bg:#080c14;--surface:#0f1623;--surface2:#161e2e;--border:rgba(255,255,255,.07);--accent:#4f8eff;--accent2:#a78bfa;--accent3:#34d399;--text:#e8edf5;--muted:#6b7a99;--danger:#f87171;--gold:#fbbf24;}
+        *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+        body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column;}
+        .bg-mesh{position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(ellipse 80% 60% at 20% 10%,rgba(79,142,255,.10) 0%,transparent 60%),radial-gradient(ellipse 60% 50% at 80% 80%,rgba(167,139,250,.08) 0%,transparent 60%);}
+        .grid-overlay{position:fixed;inset:0;z-index:0;pointer-events:none;background-image:linear-gradient(rgba(255,255,255,.02) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.02) 1px,transparent 1px);background-size:60px 60px;}
+        nav{position:relative;z-index:10;display:flex;align-items:center;justify-content:space-between;padding:20px 48px;border-bottom:1px solid var(--border);backdrop-filter:blur(12px);background:rgba(8,12,20,.7);}
+        .logo{font-family:'Syne',sans-serif;font-weight:800;font-size:1.3rem;letter-spacing:-.03em;display:flex;align-items:center;gap:10px;}
+        .logo-dot{width:9px;height:9px;background:var(--accent);border-radius:50%;box-shadow:0 0 10px var(--accent);animation:pulse 2s infinite;}
+        @keyframes pulse{0%,100%{opacity:1;transform:scale(1);}50%{opacity:.5;transform:scale(.8);}}
+        .player-badge{font-size:.82rem;color:var(--muted);display:flex;align-items:center;gap:6px;}
+        .page{position:relative;z-index:1;flex:1;display:flex;align-items:center;justify-content:center;padding:48px 24px;}
+        .card{width:100%;max-width:540px;background:var(--surface);border:1px solid var(--border);border-radius:28px;padding:48px 40px;box-shadow:0 32px 80px rgba(0,0,0,.5);position:relative;overflow:hidden;text-align:center;animation:popIn .6s cubic-bezier(.34,1.56,.64,1) both;}
+        .card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--accent),var(--accent2),var(--accent3));}
+        @keyframes popIn{from{opacity:0;transform:scale(.9) translateY(24px);}to{opacity:1;transform:scale(1) translateY(0);}}
+        .trophy{font-size:3.5rem;margin-bottom:16px;animation:bounce .6s .3s ease both;}
+        @keyframes bounce{0%{transform:scale(0);}60%{transform:scale(1.2);}100%{transform:scale(1);}}
+        .congrats{font-size:.82rem;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:8px;}
+        .main-title{font-family:'Syne',sans-serif;font-weight:800;font-size:2rem;letter-spacing:-.03em;margin-bottom:24px;}
+
+        /* CERCLE SVG */
+        .circle-wrap{position:relative;width:160px;height:160px;margin:0 auto 28px;}
+        .circle-bg{fill:none;stroke:var(--surface2);stroke-width:10;}
+        .circle-fill{fill:none;stroke-width:10;stroke-linecap:round;transform:rotate(-90deg);transform-origin:50% 50%;transition:stroke-dashoffset 1.5s ease;stroke-dasharray:408;stroke-dashoffset:408;}
+        .circle-fill.green{stroke:var(--accent3);}
+        .circle-fill.yellow{stroke:var(--gold);}
+        .circle-fill.red{stroke:var(--danger);}
+        .circle-text{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+        .circle-pct{font-family:'Syne',sans-serif;font-size:2.2rem;font-weight:800;letter-spacing:-.04em;}
+        .circle-label{font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;}
+
+        .appreciation{font-size:1.1rem;font-weight:600;font-family:'Syne',sans-serif;margin-bottom:28px;color:var(--gold);}
+
+        /* STATS */
+        .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:32px;}
+        .stat-box{background:var(--surface2);border:1px solid var(--border);border-radius:14px;padding:16px 10px;}
+        .stat-val{font-family:'Syne',sans-serif;font-size:1.6rem;font-weight:800;letter-spacing:-.03em;margin-bottom:4px;}
+        .stat-val.green{color:var(--accent3);}
+        .stat-val.red{color:var(--danger);}
+        .stat-val.purple{color:var(--accent2);}
+        .stat-lbl{font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;}
+
+        .actions{display:flex;flex-direction:column;gap:10px;}
+        .btn-replay{padding:14px;border-radius:12px;border:none;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-family:'Syne',sans-serif;font-size:.95rem;font-weight:700;cursor:pointer;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:8px;transition:all .2s;}
+        .btn-replay:hover{transform:translateY(-2px);box-shadow:0 8px 30px rgba(79,142,255,.3);}
+        .btn-home{padding:14px;border-radius:12px;border:1px solid var(--border);background:var(--surface2);color:var(--muted);font-family:'Syne',sans-serif;font-size:.95rem;font-weight:600;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:8px;transition:all .2s;}
+        .btn-home:hover{border-color:var(--accent3);color:var(--accent3);transform:translateY(-2px);}
+
+        /* CONFETTIS */
+        .confetti-wrap{position:fixed;inset:0;pointer-events:none;z-index:999;overflow:hidden;}
+        .confetti{position:absolute;width:8px;height:8px;border-radius:2px;animation:fall linear forwards;}
+        @keyframes fall{0%{transform:translateY(-20px) rotate(0deg);opacity:1;}100%{transform:translateY(100vh) rotate(720deg);opacity:0;}}
+
+        @media(max-width:520px){nav{padding:16px 20px;}.card{padding:32px 20px;}.stats{grid-template-columns:repeat(3,1fr);}}
+    </style>
+</head>
+<body>
+<div class="bg-mesh"></div>
+<div class="grid-overlay"></div>
+<div class="confetti-wrap" id="confettiWrap"></div>
+
+<nav>
+    <div class="logo"><div class="logo-dot"></div>AyiQuiz</div>
+    <div class="player-badge">👤 <span th:text="${nomJoueur}">Joueur</span></div>
+</nav>
+
+<div class="page">
+    <div class="card">
+        <div class="trophy" th:text="${pourcentage >= 90 ? '🏆' : pourcentage >= 75 ? '🌟' : pourcentage >= 50 ? '👍' : '📚'}">🏆</div>
+        <div class="congrats">Bravo, <span th:text="${nomJoueur}">Joueur</span> !</div>
+        <div class="main-title">Quiz terminé</div>
+
+        <div class="circle-wrap">
+            <svg viewBox="0 0 140 140" width="160" height="160">
+                <circle class="circle-bg" cx="70" cy="70" r="65"/>
+                <circle class="circle-fill"
+                        th:classappend="${pourcentage >= 75 ? 'green' : pourcentage >= 50 ? 'yellow' : 'red'}"
+                        cx="70" cy="70" r="65" id="circleAnim"/>
+            </svg>
+            <div class="circle-text">
+                <div class="circle-pct" id="pctDisplay">0%</div>
+                <div class="circle-label">Score</div>
+            </div>
+        </div>
+
+        <div class="appreciation" th:text="${appreciation}">Excellent !</div>
+
+        <div class="stats">
+            <div class="stat-box">
+                <div class="stat-val green" th:text="${score}">0</div>
+                <div class="stat-lbl">Bonnes</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-val red" th:text="${total - score}">0</div>
+                <div class="stat-lbl">Mauvaises</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-val purple" th:if="${avecMinuterie}" th:text="${duree} + 's'">0s</div>
+                <div class="stat-val purple" th:if="${!avecMinuterie}" th:text="${total}">0</div>
+                <div class="stat-lbl" th:if="${avecMinuterie}">Durée</div>
+                <div class="stat-lbl" th:if="${!avecMinuterie}">Total</div>
+            </div>
+        </div>
+
+        <div class="actions">
+            <a href="/quiz/reset" class="btn-replay">🔄 Rejouer une partie</a>
+            <a href="/quiz/reset" class="btn-home">← Retour à l'accueil</a>
+        </div>
+    </div>
+</div>
+
+<script th:inline="javascript">
+    const pct   = /*[[${pourcentage}]]*/ 0;
+    const score = /*[[${score}]]*/ 0;
+    const total = /*[[${total}]]*/ 1;
+
+    // Animation cercle
+    const circle = document.getElementById('circleAnim');
+    const circumference = 2 * Math.PI * 65;
+    circle.style.strokeDasharray  = circumference;
+    circle.style.strokeDashoffset = circumference;
+    setTimeout(() => {
+        circle.style.strokeDashoffset = circumference - (pct / 100) * circumference;
+    }, 300);
+
+    // Animation pourcentage
+    const pctEl = document.getElementById('pctDisplay');
+    let current = 0;
+    const interval = setInterval(() => {
+        if (current >= pct) { clearInterval(interval); pctEl.textContent = pct + '%'; return; }
+        current++;
+        pctEl.textContent = current + '%';
+    }, 20);
+
+    // Confettis si score >= 60%
+    if (pct >= 60) {
+        const colors = ['#4f8eff','#a78bfa','#34d399','#fbbf24','#f87171'];
+        const wrap = document.getElementById('confettiWrap');
+        for (let i = 0; i < 40; i++) {
+            const c = document.createElement('div');
+            c.className = 'confetti';
+            c.style.left     = Math.random() * 100 + 'vw';
+            c.style.top      = '-10px';
+            c.style.background = colors[Math.floor(Math.random() * colors.length)];
+            c.style.animationDuration  = (Math.random() * 2 + 2) + 's';
+            c.style.animationDelay     = (Math.random() * 3) + 's';
+            wrap.appendChild(c);
+        }
+    }
+</script>
+</body>
+</html>

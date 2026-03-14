@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AyiQuiz — Testez vos connaissances</title>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #080c14; --surface: #0f1623; --surface2: #161e2e;
+            --border: rgba(255,255,255,0.07); --accent: #4f8eff;
+            --accent2: #a78bfa; --accent3: #34d399;
+            --text: #e8edf5; --muted: #6b7a99; --danger: #f87171;
+        }
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; overflow-x: hidden; }
+        .bg-mesh { position: fixed; inset: 0; z-index: 0; pointer-events: none;
+            background: radial-gradient(ellipse 80% 60% at 20% 10%, rgba(79,142,255,0.12) 0%, transparent 60%),
+                        radial-gradient(ellipse 60% 50% at 80% 80%, rgba(167,139,250,0.10) 0%, transparent 60%); }
+        .grid-overlay { position: fixed; inset: 0; z-index: 0; pointer-events: none;
+            background-image: linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+                              linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+            background-size: 60px 60px; }
+        .page { position: relative; z-index: 1; min-height: 100vh; display: grid; grid-template-rows: auto 1fr auto; }
+        nav { display: flex; align-items: center; justify-content: space-between; padding: 24px 48px;
+            border-bottom: 1px solid var(--border); backdrop-filter: blur(12px); background: rgba(8,12,20,0.6); }
+        .logo { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.4rem; letter-spacing: -0.03em;
+            display: flex; align-items: center; gap: 10px; }
+        .logo-dot { width: 10px; height: 10px; background: var(--accent); border-radius: 50%;
+            box-shadow: 0 0 12px var(--accent); animation: pulse 2s infinite; }
+        @keyframes pulse { 0%,100%{opacity:1;transform:scale(1);} 50%{opacity:0.6;transform:scale(0.85);} }
+        .nav-badge { font-size: 0.75rem; font-weight: 500; padding: 6px 14px; border: 1px solid var(--border);
+            border-radius: 100px; color: var(--muted); letter-spacing: 0.05em; }
+        .hero { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 50px 24px 30px; gap: 14px; }
+        .hero-tag { display: inline-flex; align-items: center; gap: 8px; font-size: 0.78rem; font-weight: 500;
+            letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); padding: 6px 16px;
+            border-radius: 100px; border: 1px solid rgba(79,142,255,0.3); background: rgba(79,142,255,0.07);
+            animation: fadeUp 0.6s ease both; }
+        .hero-tag::before { content: ''; width: 6px; height: 6px; background: var(--accent); border-radius: 50%; }
+        h1 { font-family: 'Syne', sans-serif; font-size: clamp(2.4rem, 5vw, 4rem); font-weight: 800;
+            line-height: 1.05; letter-spacing: -0.04em; animation: fadeUp 0.6s 0.1s ease both; }
+        h1 span { background: linear-gradient(135deg, var(--accent), var(--accent2));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+        .hero-sub { font-size: 1rem; color: var(--muted); max-width: 400px; line-height: 1.7;
+            font-weight: 300; animation: fadeUp 0.6s 0.2s ease both; }
+        .stats-bar { display: flex; gap: 32px; justify-content: center; flex-wrap: wrap;
+            padding: 0 24px 32px; animation: fadeUp 0.6s 0.25s ease both; }
+        .stat { text-align: center; }
+        .stat-num { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1.5rem;
+            background: linear-gradient(135deg, var(--text), var(--muted));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+        .stat-label { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+        .stat-divider { width: 1px; background: var(--border); }
+        .form-wrap { display: flex; justify-content: center; padding: 0 24px 60px; animation: fadeUp 0.6s 0.3s ease both; }
+        .form-card { width: 100%; max-width: 560px; background: var(--surface); border: 1px solid var(--border);
+            border-radius: 24px; padding: 40px; box-shadow: 0 32px 80px rgba(0,0,0,0.5); position: relative; overflow: hidden; }
+        .form-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px;
+            background: linear-gradient(90deg, transparent, var(--accent), var(--accent2), transparent); }
+        .form-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1.2rem; margin-bottom: 28px; letter-spacing: -0.02em; }
+        .section-label { font-size: 0.72rem; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+        .input-wrap { position: relative; margin-bottom: 26px; }
+        .input-icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); font-size: 1rem; pointer-events: none; }
+        .player-input { width: 100%; padding: 13px 14px 13px 42px; background: var(--surface2);
+            border: 1px solid var(--border); border-radius: 12px; color: var(--text);
+            font-family: 'DM Sans', sans-serif; font-size: 0.95rem; outline: none; transition: border-color 0.2s, box-shadow 0.2s; }
+        .player-input::placeholder { color: var(--muted); }
+        .player-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(79,142,255,0.12); }
+        .subject-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 26px; }
+        .subject-btn { position: relative; padding: 14px 10px; border-radius: 14px; border: 1px solid var(--border);
+            background: var(--surface2); color: var(--muted); font-family: 'DM Sans', sans-serif;
+            font-size: 0.82rem; font-weight: 500; cursor: pointer; text-align: center; transition: all 0.2s ease;
+            display: flex; flex-direction: column; align-items: center; gap: 6px; }
+        .subject-btn .icon { font-size: 1.4rem; }
+        .subject-btn:hover { border-color: rgba(79,142,255,0.4); color: var(--text); background: rgba(79,142,255,0.08); transform: translateY(-2px); }
+        .subject-btn.active { border-color: var(--accent); color: var(--text); background: rgba(79,142,255,0.12); box-shadow: 0 0 20px rgba(79,142,255,0.15); }
+        .subject-btn.active::after { content: '✓'; position: absolute; top: 6px; right: 8px; font-size: 0.65rem; color: var(--accent); }
+        .level-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 26px; }
+        .level-btn { padding: 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface2);
+            color: var(--muted); font-family: 'DM Sans', sans-serif; font-size: 0.82rem; font-weight: 500;
+            cursor: pointer; text-align: center; transition: all 0.2s ease; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+        .level-btn .level-dot { width: 8px; height: 8px; border-radius: 50%; margin-bottom: 2px; }
+        .level-btn:nth-child(1) .level-dot { background: var(--accent3); }
+        .level-btn:nth-child(2) .level-dot { background: #fbbf24; }
+        .level-btn:nth-child(3) .level-dot { background: var(--danger); }
+        .level-btn:hover { color: var(--text); transform: translateY(-2px); }
+        .level-btn.active[data-level="FACILE"]    { border-color: var(--accent3); color: var(--accent3); background: rgba(52,211,153,0.08); }
+        .level-btn.active[data-level="MOYEN"]     { border-color: #fbbf24; color: #fbbf24; background: rgba(251,191,36,0.08); }
+        .level-btn.active[data-level="DIFFICILE"] { border-color: var(--danger); color: var(--danger); background: rgba(248,113,113,0.08); }
+        .count-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 26px; }
+        .count-btn { padding: 11px 6px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface2);
+            color: var(--muted); font-family: 'Syne', sans-serif; font-size: 0.95rem; font-weight: 700;
+            cursor: pointer; text-align: center; transition: all 0.2s ease; }
+        .count-btn:hover { border-color: rgba(167,139,250,0.4); color: var(--text); transform: translateY(-2px); }
+        .count-btn.active { border-color: var(--accent2); color: var(--accent2); background: rgba(167,139,250,0.1); }
+        .timer-row { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px;
+            background: var(--surface2); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 28px;
+            cursor: pointer; transition: border-color 0.2s, background 0.2s; user-select: none; }
+        .timer-row:hover { border-color: rgba(79,142,255,0.3); }
+        .timer-row.active { border-color: var(--accent3); background: rgba(52,211,153,0.06); }
+        .timer-info { display: flex; align-items: center; gap: 12px; }
+        .timer-icon { font-size: 1.2rem; }
+        .timer-text { font-size: 0.88rem; font-weight: 500; }
+        .timer-sub { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+        .toggle { width: 44px; height: 24px; background: var(--surface); border-radius: 100px;
+            border: 1px solid var(--border); position: relative; transition: all 0.25s ease; flex-shrink: 0; }
+        .toggle::after { content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px;
+            background: var(--muted); border-radius: 50%; transition: all 0.25s ease; }
+        .timer-row.active .toggle { background: rgba(52,211,153,0.15); border-color: var(--accent3); }
+        .timer-row.active .toggle::after { left: 21px; background: var(--accent3); }
+        .validation-msg { font-size: 0.8rem; color: var(--danger); margin-bottom: 14px; min-height: 18px; display: none; line-height: 1.7; }
+        .validation-msg.show { display: block; }
+        .submit-btn { width: 100%; padding: 16px; border-radius: 14px; border: none;
+            background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff;
+            font-family: 'Syne', sans-serif; font-size: 1rem; font-weight: 700; cursor: pointer;
+            transition: all 0.25s ease; display: flex; align-items: center; justify-content: center; gap: 10px; }
+        .submit-btn:hover { transform: translateY(-2px); box-shadow: 0 12px 40px rgba(79,142,255,0.35); }
+        footer { text-align: center; padding: 24px; font-size: 0.78rem; color: var(--muted); border-top: 1px solid var(--border); }
+        @keyframes fadeUp { from{opacity:0;transform:translateY(20px);} to{opacity:1;transform:translateY(0);} }
+        @media (max-width: 520px) { nav { padding: 16px 20px; } .form-card { padding: 28px 20px; } h1 { font-size: 2.2rem; } }
+    </style>
+</head>
+<body>
+<div class="bg-mesh"></div>
+<div class="grid-overlay"></div>
+<div class="page">
+    <nav>
+        <div class="logo"><div class="logo-dot"></div>AyiQuiz</div>
+        <span class="nav-badge">v2.0 · BETA</span>
+    </nav>
+    <main>
+        <div class="hero">
+            <div class="hero-tag">Plateforme de quiz interactive</div>
+            <h1>Testez vos<br><span>connaissances</span></h1>
+            <p class="hero-sub">Choisissez une matière, votre niveau et relevez le défi.</p>
+        </div>
+        <div class="stats-bar">
+            <div class="stat"><div class="stat-num">3</div><div class="stat-label">Matières</div></div>
+            <div class="stat-divider"></div>
+            <div class="stat"><div class="stat-num">3</div><div class="stat-label">Niveaux</div></div>
+            <div class="stat-divider"></div>
+            <div class="stat"><div class="stat-num">180</div><div class="stat-label">Questions</div></div>
+            <div class="stat-divider"></div>
+            <div class="stat"><div class="stat-num">∞</div><div class="stat-label">Progression</div></div>
+        </div>
+        <div class="form-wrap">
+            <div class="form-card">
+                <div class="form-title">Configurer votre session</div>
+                <form th:action="@{/quiz/start}" method="post" id="quizForm">
+                    <input type="hidden" name="selectedSubject" id="selectedSubject">
+                    <input type="hidden" name="selectedLevel"   id="selectedLevel">
+                    <input type="hidden" name="nombreQuestions" id="selectedCount" value="5">
+                    <input type="hidden" name="avecMinuterie"   id="selectedTimer" value="false">
+                    <div class="section-label">Votre nom</div>
+                    <div class="input-wrap">
+                        <span class="input-icon">👤</span>
+                        <input type="text" class="player-input" id="nomJoueur" name="nomJoueur"
+                               placeholder="Entrez votre nom..." maxlength="30" autocomplete="off">
+                    </div>
+                    <div class="section-label">Choisir une matière</div>
+                    <div class="subject-grid">
+                        <button type="button" class="subject-btn" data-value="ANGLAIS" onclick="selectSubject(this)">
+                            <span class="icon">🇬🇧</span> Anglais
+                        </button>
+                        <button type="button" class="subject-btn" data-value="MATHEMATIQUES" onclick="selectSubject(this)">
+                            <span class="icon">📐</span> Maths
+                        </button>
+                        <button type="button" class="subject-btn" data-value="CHIMIE" onclick="selectSubject(this)">
+                            <span class="icon">⚗️</span> Chimie
+                        </button>
+                    </div>
+                    <div class="section-label">Choisir un niveau</div>
+                    <div class="level-grid">
+                        <button type="button" class="level-btn" data-level="FACILE" onclick="selectLevel(this)">
+                            <div class="level-dot"></div> Facile
+                        </button>
+                        <button type="button" class="level-btn" data-level="MOYEN" onclick="selectLevel(this)">
+                            <div class="level-dot"></div> Moyen
+                        </button>
+                        <button type="button" class="level-btn" data-level="DIFFICILE" onclick="selectLevel(this)">
+                            <div class="level-dot"></div> Difficile
+                        </button>
+                    </div>
+                    <div class="section-label">Nombre de questions</div>
+                    <div class="count-grid">
+                        <button type="button" class="count-btn active" data-count="5"  onclick="selectCount(this)">5</button>
+                        <button type="button" class="count-btn"        data-count="10" onclick="selectCount(this)">10</button>
+                        <button type="button" class="count-btn"        data-count="15" onclick="selectCount(this)">15</button>
+                        <button type="button" class="count-btn"        data-count="20" onclick="selectCount(this)">20</button>
+                    </div>
+                    <div class="section-label">Options</div>
+                    <div class="timer-row" id="timerToggle" onclick="toggleTimer()">
+                        <div class="timer-info">
+                            <span class="timer-icon">⏱️</span>
+                            <div>
+                                <div class="timer-text">Activer le chronomètre</div>
+                                <div class="timer-sub">Mesurez votre temps de réponse</div>
+                            </div>
+                        </div>
+                        <div class="toggle"></div>
+                    </div>
+                    <div class="validation-msg" id="validationMsg"></div>
+                    <button type="submit" class="submit-btn">
+                        Lancer le quiz <span>→</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </main>
+    <footer>© 2026 AyiQuiz · Fait avec ❤️</footer>
+</div>
+<script>
+    let chosenSubject = null, chosenLevel = null, timerOn = false;
+    function selectSubject(btn) {
+      document.querySelectorAll('.subject-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      chosenSubject = btn.dataset.value;
+      document.getElementById('selectedSubject').value = chosenSubject;
+      clearMsg();
+    }
+    function selectLevel(btn) {
+      document.querySelectorAll('.level-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      chosenLevel = btn.dataset.level;
+      document.getElementById('selectedLevel').value = chosenLevel;
+      clearMsg();
+    }
+    function selectCount(btn) {
+      document.querySelectorAll('.count-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('selectedCount').value = btn.dataset.count;
+    }
+    function toggleTimer() {
+      timerOn = !timerOn;
+      document.getElementById('timerToggle').classList.toggle('active', timerOn);
+      document.getElementById('selectedTimer').value = timerOn ? 'true' : 'false';
+    }
+    function clearMsg() {
+      document.getElementById('validationMsg').classList.remove('show');
+      document.getElementById('validationMsg').innerHTML = '';
+    }
+    document.getElementById('quizForm').addEventListener('submit', function(e) {
+      const nom = document.getElementById('nomJoueur').value.trim();
+      const msgEl = document.getElementById('validationMsg');
+      const errors = [];
+      if (!nom)           errors.push('⚠️ Veuillez entrer votre nom.');
+      if (!chosenSubject) errors.push('⚠️ Veuillez choisir une matière.');
+      if (!chosenLevel)   errors.push('⚠️ Veuillez choisir un niveau.');
+      if (errors.length) {
+        e.preventDefault();
+        msgEl.innerHTML = errors.join('<br>');
+        msgEl.classList.add('show');
+      }
+    });
+</script>
+</body>
+</html>

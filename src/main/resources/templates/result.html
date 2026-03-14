@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AyiQuiz — Résultat</title>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        :root{--bg:#080c14;--surface:#0f1623;--surface2:#161e2e;--border:rgba(255,255,255,.07);--accent:#4f8eff;--accent2:#a78bfa;--accent3:#34d399;--text:#e8edf5;--muted:#6b7a99;--danger:#f87171;}
+        *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+        body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column;}
+        .bg-mesh{position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(ellipse 80% 60% at 20% 10%,rgba(79,142,255,.10) 0%,transparent 60%),radial-gradient(ellipse 60% 50% at 80% 80%,rgba(167,139,250,.08) 0%,transparent 60%);}
+        .grid-overlay{position:fixed;inset:0;z-index:0;pointer-events:none;background-image:linear-gradient(rgba(255,255,255,.02) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.02) 1px,transparent 1px);background-size:60px 60px;}
+        nav{position:relative;z-index:10;display:flex;align-items:center;justify-content:space-between;padding:20px 48px;border-bottom:1px solid var(--border);backdrop-filter:blur(12px);background:rgba(8,12,20,.7);}
+        .logo{font-family:'Syne',sans-serif;font-weight:800;font-size:1.3rem;letter-spacing:-.03em;display:flex;align-items:center;gap:10px;}
+        .logo-dot{width:9px;height:9px;background:var(--accent);border-radius:50%;box-shadow:0 0 10px var(--accent);animation:pulse 2s infinite;}
+        @keyframes pulse{0%,100%{opacity:1;transform:scale(1);}50%{opacity:.5;transform:scale(.8);}}
+        .player-badge{font-size:.82rem;color:var(--muted);display:flex;align-items:center;gap:6px;}
+        .page{position:relative;z-index:1;flex:1;display:flex;align-items:center;justify-content:center;padding:48px 24px;}
+        .card{width:100%;max-width:500px;background:var(--surface);border:1px solid var(--border);border-radius:24px;padding:44px 38px;box-shadow:0 32px 80px rgba(0,0,0,.5);position:relative;overflow:hidden;text-align:center;animation:popIn .5s cubic-bezier(.34,1.56,.64,1) both;}
+        @keyframes popIn{from{opacity:0;transform:scale(.92) translateY(20px);}to{opacity:1;transform:scale(1) translateY(0);}}
+        .card.correct::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--accent3),#6ee7b7);}
+        .card.incorrect::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--danger),#fca5a5);}
+        .icon{width:76px;height:76px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:2rem;margin:0 auto 20px;}
+        .icon.correct{background:rgba(52,211,153,.12);border:1px solid rgba(52,211,153,.3);}
+        .icon.incorrect{background:rgba(248,113,113,.12);border:1px solid rgba(248,113,113,.3);}
+        .title{font-family:'Syne',sans-serif;font-weight:800;font-size:1.7rem;letter-spacing:-.03em;margin-bottom:8px;}
+        .title.correct{color:var(--accent3);}
+        .title.incorrect{color:var(--danger);}
+        .sub{font-size:.9rem;color:var(--muted);margin-bottom:28px;}
+        .score-block{background:var(--surface2);border:1px solid var(--border);border-radius:14px;padding:18px;margin-bottom:24px;}
+        .score-label{font-size:.7rem;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:8px;}
+        .score-nums{font-family:'Syne',sans-serif;font-size:2.6rem;font-weight:800;letter-spacing:-.04em;line-height:1;}
+        .score-nums .cur{color:var(--accent);}
+        .score-nums .sep{color:var(--muted);font-size:1.6rem;margin:0 5px;}
+        .score-nums .tot{color:var(--muted);font-size:1.6rem;}
+        .bar{height:5px;background:var(--surface);border-radius:100px;margin-top:12px;overflow:hidden;}
+        .bar-fill{height:100%;border-radius:100px;background:linear-gradient(90deg,var(--accent),var(--accent2));width:0%;transition:width 1s ease;}
+        .actions{display:flex;flex-direction:column;gap:10px;}
+        .btn-next{padding:14px;border-radius:12px;border:none;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-family:'Syne',sans-serif;font-size:.95rem;font-weight:700;cursor:pointer;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:8px;transition:all .2s;}
+        .btn-next:hover{transform:translateY(-2px);box-shadow:0 8px 30px rgba(79,142,255,.3);}
+        .btn-back{padding:14px;border-radius:12px;border:1px solid var(--border);background:var(--surface2);color:var(--muted);font-family:'Syne',sans-serif;font-size:.95rem;font-weight:600;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:8px;transition:all .2s;}
+        .btn-back:hover{border-color:var(--accent3);color:var(--accent3);transform:translateY(-2px);}
+        @media(max-width:520px){nav{padding:16px 20px;}.card{padding:30px 20px;}}
+    </style>
+</head>
+<body>
+<div class="bg-mesh"></div>
+<div class="grid-overlay"></div>
+<nav>
+    <div class="logo"><div class="logo-dot"></div>AyiQuiz</div>
+    <div class="player-badge">👤 <span th:text="${nomJoueur}">Joueur</span></div>
+</nav>
+<div class="page">
+    <div th:if="${correct}" class="card correct">
+        <div class="icon correct">✅</div>
+        <div class="title correct">Bonne réponse !</div>
+        <div class="sub">Excellent <span th:text="${nomJoueur}">Joueur</span> !</div>
+        <div class="score-block">
+            <div class="score-label">Score actuel</div>
+            <div class="score-nums">
+                <span class="cur" th:text="${score}">0</span>
+                <span class="sep">/</span>
+                <span class="tot" th:text="${total}">5</span>
+            </div>
+            <div class="bar"><div class="bar-fill" id="fill"></div></div>
+        </div>
+        <div class="actions">
+            <a th:if="${!derniereQuestion}" href="/quiz/next"   class="btn-next">Question suivante →</a>
+            <a th:if="${derniereQuestion}"  href="/quiz/finish" class="btn-next">Voir mon score 🏆</a>
+            <a href="/quiz/reset" class="btn-back">← Retour au menu</a>
+        </div>
+    </div>
+    <div th:if="${!correct}" class="card incorrect">
+        <div class="icon incorrect">❌</div>
+        <div class="title incorrect">Mauvaise réponse</div>
+        <div class="sub">Continuez <span th:text="${nomJoueur}">Joueur</span> !</div>
+        <div class="score-block">
+            <div class="score-label">Score actuel</div>
+            <div class="score-nums">
+                <span class="cur" th:text="${score}">0</span>
+                <span class="sep">/</span>
+                <span class="tot" th:text="${total}">5</span>
+            </div>
+            <div class="bar"><div class="bar-fill" id="fill2"></div></div>
+        </div>
+        <div class="actions">
+            <a th:if="${!derniereQuestion}" href="/quiz/next"   class="btn-next">Question suivante →</a>
+            <a th:if="${derniereQuestion}"  href="/quiz/finish" class="btn-next">Voir mon score 🏆</a>
+            <a href="/quiz/reset" class="btn-back">← Retour au menu</a>
+        </div>
+    </div>
+</div>
+<script th:inline="javascript">
+    const score = /*[[${score}]]*/ 0;
+    const total = /*[[${total}]]*/ 1;
+    setTimeout(() => {
+        const pct = (score / total * 100) + '%';
+        const f1 = document.getElementById('fill');
+        const f2 = document.getElementById('fill2');
+        if(f1) f1.style.width = pct;
+        if(f2) f2.style.width = pct;
+    }, 200);
+</script>
+</body>
+</html>

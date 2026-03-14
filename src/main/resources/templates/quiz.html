@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AyiQuiz — Quiz</title>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        :root { --bg:#080c14; --surface:#0f1623; --surface2:#161e2e; --border:rgba(255,255,255,0.07); --accent:#4f8eff; --accent2:#a78bfa; --accent3:#34d399; --text:#e8edf5; --muted:#6b7a99; --danger:#f87171; }
+        *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+        body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+        .bg-mesh{position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(ellipse 80% 60% at 20% 10%,rgba(79,142,255,.10) 0%,transparent 60%),radial-gradient(ellipse 60% 50% at 80% 80%,rgba(167,139,250,.08) 0%,transparent 60%);}
+        .grid-overlay{position:fixed;inset:0;z-index:0;pointer-events:none;background-image:linear-gradient(rgba(255,255,255,.02) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.02) 1px,transparent 1px);background-size:60px 60px;}
+        nav{position:relative;z-index:10;display:flex;align-items:center;justify-content:space-between;padding:20px 48px;border-bottom:1px solid var(--border);backdrop-filter:blur(12px);background:rgba(8,12,20,.7);}
+        .logo{font-family:'Syne',sans-serif;font-weight:800;font-size:1.3rem;letter-spacing:-.03em;display:flex;align-items:center;gap:10px;}
+        .logo-dot{width:9px;height:9px;background:var(--accent);border-radius:50%;box-shadow:0 0 10px var(--accent);animation:pulse 2s infinite;}
+        @keyframes pulse{0%,100%{opacity:1;transform:scale(1);}50%{opacity:.5;transform:scale(.8);}}
+        .nav-right{display:flex;align-items:center;gap:16px;}
+        .timer-badge{display:flex;align-items:center;gap:8px;padding:8px 16px;background:var(--surface2);border:1px solid var(--border);border-radius:100px;font-size:.85rem;font-weight:600;font-family:'Syne',sans-serif;}
+        .timer-badge.warning{border-color:#fbbf24;color:#fbbf24;}
+        .timer-badge.danger{border-color:var(--danger);color:var(--danger);animation:blink .5s infinite;}
+        @keyframes blink{0%,100%{opacity:1}50%{opacity:.5}}
+        .player-badge{display:flex;align-items:center;gap:8px;font-size:.82rem;color:var(--muted);}
+        .page{position:relative;z-index:1;max-width:680px;margin:0 auto;padding:48px 24px 80px;}
+        .quiz-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px;flex-wrap:wrap;gap:12px;}
+        .subject-tag{font-size:.78rem;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);padding:6px 16px;border-radius:100px;border:1px solid rgba(79,142,255,.3);background:rgba(79,142,255,.07);}
+        .level-tag{font-size:.78rem;font-weight:500;text-transform:uppercase;padding:6px 16px;border-radius:100px;}
+        .level-tag.facile{color:var(--accent3);border:1px solid rgba(52,211,153,.3);background:rgba(52,211,153,.07);}
+        .level-tag.moyen{color:#fbbf24;border:1px solid rgba(251,191,36,.3);background:rgba(251,191,36,.07);}
+        .level-tag.difficile{color:var(--danger);border:1px solid rgba(248,113,113,.3);background:rgba(248,113,113,.07);}
+        .progress-wrap{margin-bottom:32px;}
+        .progress-info{display:flex;justify-content:space-between;font-size:.78rem;color:var(--muted);margin-bottom:8px;}
+        .progress-bar{height:4px;background:var(--surface2);border-radius:100px;overflow:hidden;}
+        .progress-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:100px;transition:width .5s ease;}
+        .question-card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:36px;position:relative;overflow:hidden;animation:fadeUp .4s ease both;}
+        .question-card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--accent),transparent);}
+        @keyframes fadeUp{from{opacity:0;transform:translateY(16px);}to{opacity:1;transform:translateY(0);}}
+        .q-number{font-size:.72rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:14px;}
+        .q-text{font-family:'Syne',sans-serif;font-size:1.1rem;font-weight:600;line-height:1.5;margin-bottom:28px;letter-spacing:-.01em;}
+        .options{display:flex;flex-direction:column;gap:10px;}
+        .option-label{display:flex;align-items:center;gap:14px;padding:14px 18px;background:var(--surface2);border:1px solid var(--border);border-radius:12px;cursor:pointer;transition:all .2s ease;font-size:.92rem;}
+        .option-label:hover{border-color:rgba(79,142,255,.4);background:rgba(79,142,255,.06);transform:translateX(4px);}
+        .option-label input[type="radio"]{display:none;}
+        .option-label input[type="radio"]:checked+.option-letter{background:var(--accent);color:#fff;border-color:var(--accent);}
+        .option-label:has(input:checked){border-color:var(--accent);background:rgba(79,142,255,.08);}
+        .option-letter{width:30px;height:30px;flex-shrink:0;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--muted);display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-size:.75rem;font-weight:700;transition:all .2s;}
+        .submit-btn{width:100%;margin-top:24px;padding:15px;border-radius:12px;border:none;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-family:'Syne',sans-serif;font-size:.95rem;font-weight:700;cursor:pointer;transition:all .2s ease;display:flex;align-items:center;justify-content:center;gap:8px;}
+        .submit-btn:hover{transform:translateY(-2px);box-shadow:0 8px 30px rgba(79,142,255,.3);}
+        .finish-wrap{text-align:center;margin-top:24px;}
+        .finish-link{display:inline-flex;align-items:center;gap:8px;padding:12px 28px;border-radius:12px;border:1px solid var(--border);background:var(--surface);color:var(--muted);text-decoration:none;font-family:'Syne',sans-serif;font-weight:600;font-size:.88rem;transition:all .2s ease;}
+        .finish-link:hover{border-color:var(--danger);color:var(--danger);transform:translateY(-2px);}
+        @media(max-width:520px){nav{padding:16px 20px;}.page{padding:28px 16px 60px;}.question-card{padding:24px 18px;}}
+    </style>
+</head>
+<body>
+<div class="bg-mesh"></div>
+<div class="grid-overlay"></div>
+<nav>
+    <div class="logo"><div class="logo-dot"></div>AyiQuiz</div>
+    <div class="nav-right">
+        <div class="timer-badge" id="timerBadge" th:if="${avecMinuterie}">⏱️ <span id="timerDisplay">00:00</span></div>
+        <div class="player-badge">👤 <span th:text="${nomJoueur}">Joueur</span></div>
+    </div>
+</nav>
+<div class="page">
+    <div class="quiz-header">
+        <div class="subject-tag" th:text="${subject}">Matière</div>
+        <div class="level-tag" th:classappend="${level}" th:text="${level}">Niveau</div>
+    </div>
+    <div class="progress-wrap">
+        <div class="progress-info">
+            <span>Question <span th:text="${numero}">1</span> / <span th:text="${total}">5</span></span>
+            <span th:text="${score} + ' pts'">0 pts</span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" th:style="'width:' + ${(numero-1)*100/total} + '%'"></div>
+        </div>
+    </div>
+    <div class="question-card">
+        <div class="q-number">Question <span th:text="${numero}">1</span></div>
+        <div class="q-text" th:text="${question.text}">Question ?</div>
+        <form th:action="@{/quiz/check/{id}(id=${question.id})}" method="post">
+            <div class="options">
+                <label class="option-label"><input type="radio" name="answer" value="A" required/><span class="option-letter">A</span><span th:text="${question.optionA}"></span></label>
+                <label class="option-label"><input type="radio" name="answer" value="B"/><span class="option-letter">B</span><span th:text="${question.optionB}"></span></label>
+                <label class="option-label"><input type="radio" name="answer" value="C"/><span class="option-letter">C</span><span th:text="${question.optionC}"></span></label>
+                <label class="option-label"><input type="radio" name="answer" value="D"/><span class="option-letter">D</span><span th:text="${question.optionD}"></span></label>
+            </div>
+            <button type="submit" class="submit-btn">Valider la réponse →</button>
+        </form>
+    </div>
+    <div class="finish-wrap">
+        <a href="/quiz/finish" class="finish-link">⏹ Terminer maintenant</a>
+    </div>
+</div>
+<script>
+    let seconds = 0;
+    const timerEl = document.getElementById('timerDisplay');
+    if (timerEl) {
+        setInterval(() => {
+            seconds++;
+            const m = String(Math.floor(seconds/60)).padStart(2,'0');
+            const s = String(seconds%60).padStart(2,'0');
+            timerEl.textContent = m+':'+s;
+            const b = document.getElementById('timerBadge');
+            b.classList.remove('warning','danger');
+            if(seconds>=300) b.classList.add('danger');
+            else if(seconds>=180) b.classList.add('warning');
+        }, 1000);
+    }
+</script>
+</body>
+</html>
