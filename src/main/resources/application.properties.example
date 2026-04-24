@@ -1,0 +1,19 @@
+# Local profile (default)
+server.port=9090
+spring.datasource.url=jdbc:h2:mem:quizdb
+spring.datasource.driver-class-name=org.h2.Driver
+spring.datasource.username=sa
+spring.datasource.password=
+spring.jpa.hibernate.ddl-auto=create-drop
+
+# Production profile (Render PostgreSQL)
+# Sur Render : Web Service → Environment
+#   SPRING_PROFILES_ACTIVE=prod
+# Dans le dashboard PostgreSQL Render : copier host, database, user, password
+# puis construire l'URL JDBC (remplacer HOST, PORT, DB) :
+#   SPRING_DATASOURCE_URL=jdbc:postgresql://HOST:PORT/DB?sslmode=require
+#   SPRING_DATASOURCE_USERNAME=...
+#   SPRING_DATASOURCE_PASSWORD=...
+#
+# Si Render affiche une URL postgresql://user:pass@host:port/db :
+#   jdbc:postgresql://host:port/db?sslmode=require
