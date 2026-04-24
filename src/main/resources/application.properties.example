@@ -12,8 +12,7 @@ spring.jpa.hibernate.ddl-auto=create-drop
 # Dans le dashboard PostgreSQL Render : copier host, database, user, password
 # puis construire l'URL JDBC (remplacer HOST, PORT, DB) :
 #   SPRING_DATASOURCE_URL=jdbc:postgresql://HOST:PORT/DB?sslmode=require
-#   SPRING_DATASOURCE_USERNAME=...
-#   SPRING_DATASOURCE_PASSWORD=...
-#
+#   SPRING_DATASOURCE_USERNAME=ayiquiz_postgres_user
+#   SPRING_DATASOURCE_PASSWORD=eWPi4eZdoyExBt0LovbNz7eC2JCnEEyo
 # Si Render affiche une URL postgresql://user:pass@host:port/db :
 #   jdbc:postgresql://host:port/db?sslmode=require

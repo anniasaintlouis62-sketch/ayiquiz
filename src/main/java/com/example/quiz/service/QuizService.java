@@ -4,6 +4,8 @@ import com.example.quiz.model.Question;
 import com.example.quiz.repository.QuestionRepository;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 @Service
@@ -20,7 +22,8 @@ public class QuizService {
     }
 
     public List<Question> getQuestions(String subject, String level, int limite) {
-        List<Question> all = repository.findBySubjectAndLevel(subject, level);
+        List<Question> all = new ArrayList<>(repository.findBySubjectAndLevel(subject, level));
+        Collections.shuffle(all);
         return all.size() > limite ? all.subList(0, limite) : all;
     }
 

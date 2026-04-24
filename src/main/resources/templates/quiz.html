@@ -93,8 +93,8 @@
         <a href="/quiz/finish" class="finish-link">⏹ Terminer maintenant</a>
     </div>
 </div>
-<script>
-    let seconds = 0;
+<script th:inline="javascript">
+    let seconds = /*[[${tempsEcouleSecondes}]]*/ 0;
     const timerEl = document.getElementById('timerDisplay');
     if (timerEl) {
         setInterval(() => {

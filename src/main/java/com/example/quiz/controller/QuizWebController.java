@@ -7,6 +7,7 @@ import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.List;
 
@@ -27,6 +28,7 @@ public class QuizWebController {
                             @RequestParam(defaultValue = "5")     int     nombreQuestions,
                             @RequestParam(defaultValue = "false") boolean avecMinuterie,
                             HttpServletRequest request,
+                            RedirectAttributes redirectAttributes,
                             Model model) {
 
         HttpSession old = request.getSession(false);
@@ -36,6 +38,13 @@ public class QuizWebController {
         String subject = selectedSubject.toLowerCase();
         String level   = selectedLevel.toLowerCase();
         List<Question> questions = service.getQuestions(subject, level, nombreQuestions);
+
+        if (questions.isEmpty()) {
+            session.invalidate();
+            redirectAttributes.addFlashAttribute("quizMessage",
+                    "Aucune question pour cette matière et ce niveau. Choisis une autre combinaison.");
+            return "redirect:/";
+        }
 
         session.setAttribute("questions",     questions);
         session.setAttribute("nomJoueur",     nomJoueur);
@@ -52,11 +61,15 @@ public class QuizWebController {
 
     @GetMapping("/finish")
     public String finish(HttpSession session, Model model) {
-        int    score     = (int)  session.getAttribute("score");
-        int    total     = (int)  session.getAttribute("total");
-        long   startTime = (long) session.getAttribute("startTime");
-        long   duree     = (System.currentTimeMillis() - startTime) / 1000;
-        double pct       = total > 0 ? (double) score / total * 100 : 0;
+        if (!isValidFinishSession(session)) {
+            return "redirect:/";
+        }
+
+        int score = (Integer) session.getAttribute("score");
+        int total = (Integer) session.getAttribute("total");
+        long startTime = (Long) session.getAttribute("startTime");
+        long duree = (System.currentTimeMillis() - startTime) / 1000;
+        double pct = total > 0 ? (double) score / total * 100 : 0;
 
         String appreciation;
         if      (pct >= 90) appreciation = "Excellent ! 🏆";
@@ -65,14 +78,16 @@ public class QuizWebController {
         else if (pct >= 40) appreciation = "Passable 📚";
         else                appreciation = "À revoir 💪";
 
-        model.addAttribute("nomJoueur",     session.getAttribute("nomJoueur"));
+        Object nom = session.getAttribute("nomJoueur");
+        model.addAttribute("nomJoueur",     nom != null ? nom : "Joueur");
         model.addAttribute("score",         score);
         model.addAttribute("total",         total);
         model.addAttribute("pourcentage",   Math.round(pct));
         model.addAttribute("appreciation",  appreciation);
         model.addAttribute("duree",         duree);
-        model.addAttribute("avecMinuterie", session.getAttribute("avecMinuterie"));
+        model.addAttribute("avecMinuterie", Boolean.TRUE.equals(session.getAttribute("avecMinuterie")));
 
+        session.setAttribute("quizClosed", Boolean.TRUE);
         return "final-score";
     }
 
@@ -85,8 +100,11 @@ public class QuizWebController {
 
     @GetMapping("/next")
     public String next(HttpSession session, Model model) {
-        int index = (int) session.getAttribute("index") + 1;
-        int total = (int) session.getAttribute("total");
+        if (!isValidQuizProgressSession(session)) {
+            return "redirect:/";
+        }
+        int index = (Integer) session.getAttribute("index") + 1;
+        int total = (Integer) session.getAttribute("total");
         if (index >= total) return "redirect:/quiz/finish";
         session.setAttribute("index", index);
         return afficherQuestion(session, model);
@@ -98,18 +116,31 @@ public class QuizWebController {
                         HttpSession session,
                         Model model) {
 
-        boolean correct = service.checkAnswer(id, answer);
-        int score = (int) session.getAttribute("score");
-        if (correct) { score++; session.setAttribute("score", score); }
+        if (!isValidQuizProgressSession(session)) {
+            return "redirect:/";
+        }
 
-        int index = (int) session.getAttribute("index");
-        int total = (int) session.getAttribute("total");
+        @SuppressWarnings("unchecked")
+        List<Question> questions = (List<Question>) session.getAttribute("questions");
+        int index = (Integer) session.getAttribute("index");
+        if (index < 0 || index >= questions.size() || !questions.get(index).getId().equals(id)) {
+            return "redirect:/";
+        }
+
+        boolean correct = service.checkAnswer(id, answer);
+        int score = (Integer) session.getAttribute("score");
+        if (correct) {
+            score++;
+            session.setAttribute("score", score);
+        }
+
+        int total = (Integer) session.getAttribute("total");
 
         model.addAttribute("correct",          correct);
         model.addAttribute("score",            score);
         model.addAttribute("total",            total);
         model.addAttribute("nomJoueur",        session.getAttribute("nomJoueur"));
-        model.addAttribute("avecMinuterie",    session.getAttribute("avecMinuterie"));
+        model.addAttribute("avecMinuterie",    Boolean.TRUE.equals(session.getAttribute("avecMinuterie")));
         model.addAttribute("derniereQuestion", index + 1 >= total);
 
         return "result";
@@ -117,25 +148,59 @@ public class QuizWebController {
 
     @SuppressWarnings("unchecked")
     private String afficherQuestion(HttpSession session, Model model) {
-        List<Question> questions = (List<Question>) session.getAttribute("questions");
-        int index = (int) session.getAttribute("index");
-        int total = (int) session.getAttribute("total");
+        if (!isValidQuizProgressSession(session)) {
+            return "redirect:/";
+        }
 
-        if (questions == null || questions.isEmpty() || index >= questions.size()) {
+        List<Question> questions = (List<Question>) session.getAttribute("questions");
+        int index = (Integer) session.getAttribute("index");
+        int total = (Integer) session.getAttribute("total");
+
+        if (questions.isEmpty() || index >= questions.size()) {
             return "redirect:/quiz/finish";
         }
 
         Question q = questions.get(index);
 
-        model.addAttribute("question",      q);
-        model.addAttribute("numero",        index + 1);
-        model.addAttribute("total",         total);
-        model.addAttribute("score",         session.getAttribute("score"));
-        model.addAttribute("subject",       session.getAttribute("subject"));
-        model.addAttribute("level",         session.getAttribute("level"));
-        model.addAttribute("nomJoueur",     session.getAttribute("nomJoueur"));
-        model.addAttribute("avecMinuterie", session.getAttribute("avecMinuterie"));
+        Long startTime = (Long) session.getAttribute("startTime");
+        long tempsEcoule = startTime != null
+                ? (System.currentTimeMillis() - startTime) / 1000
+                : 0L;
+
+        model.addAttribute("question",              q);
+        model.addAttribute("numero",                index + 1);
+        model.addAttribute("total",                 total);
+        model.addAttribute("score",                 session.getAttribute("score"));
+        model.addAttribute("subject",               session.getAttribute("subject"));
+        model.addAttribute("level",                 session.getAttribute("level"));
+        model.addAttribute("nomJoueur",             session.getAttribute("nomJoueur"));
+        model.addAttribute("avecMinuterie",         Boolean.TRUE.equals(session.getAttribute("avecMinuterie")));
+        model.addAttribute("tempsEcouleSecondes",   tempsEcoule);
 
         return "quiz";
+    }
+
+    private static boolean isValidFinishSession(HttpSession session) {
+        if (session == null) return false;
+        return session.getAttribute("score") instanceof Integer
+                && session.getAttribute("total") instanceof Integer
+                && session.getAttribute("startTime") instanceof Long;
+    }
+
+    private static boolean isValidQuizProgressSession(HttpSession session) {
+        if (session == null) return false;
+        if (Boolean.TRUE.equals(session.getAttribute("quizClosed"))) {
+            return false;
+        }
+        if (!(session.getAttribute("questions") instanceof List<?> questions) || questions.isEmpty()) {
+            return false;
+        }
+        if (!(session.getAttribute("index") instanceof Integer)
+                || !(session.getAttribute("total") instanceof Integer)) {
+            return false;
+        }
+        int index = (Integer) session.getAttribute("index");
+        int total = (Integer) session.getAttribute("total");
+        return index >= 0 && total > 0 && index < questions.size() && session.getAttribute("score") instanceof Integer;
     }
 }
